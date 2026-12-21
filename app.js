@@ -160,6 +160,38 @@ async function importData(file) {
     if (persist(next)) notify('Import: '+added+' added, '+duplicates+' existing kept, '+skipped+' invalid skipped.');
   } catch(e){notify('Import failed: '+e.message);}
 }
+
+const SCOUT_SEEN_KEY = 'pc-qa-tracker-scout-seen-v1';
+let scoutSyncPending = false;
+async function syncScoutFeed() {
+  if (scoutSyncPending) return;
+  scoutSyncPending = true;
+  try {
+    const response = await fetch(new URL('jobs-feed.json', document.baseURI), {cache:'no-store'});
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json();
+    if (!Array.isArray(data.jobs)) throw new Error('Invalid scout feed');
+    let seen;
+    try { const saved = JSON.parse(localStorage.getItem(SCOUT_SEEN_KEY) || '[]'); seen = new Set(Array.isArray(saved) ? saved : []); }
+    catch { seen = new Set(); }
+    readStorage();
+    const next = [...jobs];
+    let added = 0;
+    for (const raw of data.jobs) {
+      // Treat every feed record as a new prospect, never as an application update.
+      if (!raw || typeof raw.id !== 'string' || !raw.id.startsWith('scout:')) continue;
+      const incoming = normalize({...raw, status:'New', appliedDate:'', followUpDate:''});
+      if (!incoming || !incoming.url || seen.has(incoming.id)) continue;
+      if (!next.some(existing => sameJob(existing, incoming))) { next.push(incoming); added++; }
+      seen.add(incoming.id);
+    }
+    if (added && !persist(next)) return;
+    localStorage.setItem(SCOUT_SEEN_KEY, JSON.stringify([...seen]));
+    if (added) notify('QA Job Scout: ' + added + ' new ' + (added === 1 ? 'job' : 'jobs') + ' added.');
+  } catch { notify('Scout feed unavailable. Your existing applications are unchanged.'); }
+  finally { scoutSyncPending = false; }
+}
+
 for (const status of STATUSES) {
   $('statusFilter').append(new Option(status,status));
   $('jobForm').elements.status.append(new Option(status,status));
@@ -186,3 +218,5 @@ $('export').addEventListener('click',exportData);
 window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY){readStorage();render();}});
 readStorage();
 render();
+void syncScoutFeed();
+window.addEventListener('focus', () => void syncScoutFeed());
