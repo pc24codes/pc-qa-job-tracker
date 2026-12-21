@@ -14,6 +14,58 @@
       "matchedSkills": "REST API testing, Postman, SQL, regression testing, Jira, CI/CD",
       "gaps": "JD requires 3–5 years specifically in API testing, hands-on API automation, SOAP and JMeter.",
       "notes": "Official careers listing, requisition 67413; checked 21 Dec 2026. Salary, work mode and payroll terms not stated. Public credit rating: CRISIL A/Negative outlook (6 Nov 2026)."
+    },
+    {
+      "id": "scout:infor:50482",
+      "company": "Infor",
+      "title": "Quality Assurance Analyst (UX Automation)",
+      "location": "Hyderabad, India",
+      "workMode": "On-site",
+      "postedDate": "",
+      "url": "https://careers.infor.com/postings/c5506b9a-c99f-4352-9a62-5a44ec1b2fe6",
+      "fit": 4,
+      "matchedSkills": "Functional, regression, exploratory and integration testing; web/API validation; UX automation; Agile; defect management",
+      "gaps": "UX automation experience expected; AI/GenAI application testing and AWS exposure preferred. No specific automation stack mandated.",
+      "notes": "Older relevant opportunity added by request; original posting date not confirmed. Official Infor careers page shows Apply Now as of Dec 21, 2026. Requisition 50482, full time, onsite. Product company owned by Koch. Salary and interview process not stated."
+    },
+    {
+      "id": "scout:algoleap:660523000163114989",
+      "company": "Algoleap Technologies",
+      "title": "Quality Engineer",
+      "location": "Hyderabad, India",
+      "workMode": "",
+      "postedDate": "2026-12-15",
+      "url": "https://careers.algoleap.com/jobs/Careers/660523000163114989/Quality-Engineer?source=CareerSite",
+      "fit": 3,
+      "matchedSkills": "Playwright JavaScript, manual/automation testing, regression, integration, exploratory testing, Jira, Azure DevOps, AI-assisted testing",
+      "gaps": "5–8 years; strong Playwright framework development, Selenium, performance/load testing, AI-assisted SDLC and mentoring.",
+      "notes": "Older opportunity: original official search listing dated Dec 15, 2026. Current direct page content could not be independently read; reconfirm active vacancy before applying. Work mode, salary, client and payroll terms not confirmed."
+    },
+    {
+      "id": "scout:assurant:r-115801",
+      "company": "Assurant",
+      "title": "Sr IT QA Analyst",
+      "location": "Bengaluru / Hyderabad, India",
+      "workMode": "",
+      "postedDate": "2026-12-16",
+      "url": "https://jobs.assurant.com/en/jobs/job/sr-it-qa-analyst-manual-testing-automation-api-testing-sql-azure-devops-ai-agile-bengaluru-r-115801/",
+      "fit": 3,
+      "matchedSkills": "Manual and automated testing, SQL, REST API, Azure DevOps, insurance domain, test planning, regression, Agile",
+      "gaps": "Requires 6+ years in IT and 5+ years enterprise QA leadership/test strategy; non-functional testing and on-call support. Experience threshold is a stretch.",
+      "notes": "Older official posting dated Dec 16, 2026; full time; requisition R-115801. Working hours 10:30 AM–7:30 PM IST. Employer notes that a listing without a deadline may be a pipeline requisition; confirm active headcount and work arrangement. Salary not disclosed."
+    },
+    {
+      "id": "scout:synechron:jr1046892",
+      "company": "Synechron",
+      "title": "QA Automation Engineer - Playwright",
+      "location": "Bengaluru, India",
+      "workMode": "",
+      "postedDate": "",
+      "url": "https://synechron.wd1.myworkdayjobs.com/SynechronCareers/job/Bengaluru---EC-2-Gateway-campus/QA-automation-engineer---Playwright_JR1046892",
+      "fit": 3,
+      "matchedSkills": "Playwright JavaScript, UI/API testing, regression, E2E, CI/CD, Postman/REST Assured, Agile",
+      "gaps": "5–10 years; strong hands-on Playwright, programming proficiency, performance testing and API automation expected.",
+      "notes": "Older listing; original date not confirmed (LinkedIn indicated about one week old). Official Workday requisition JR1046892 shows Apply in indexed listing; reconfirm availability before applying. Full time; Bengaluru in JD; salary/work mode/client not stated."
     }
   ]
 }
