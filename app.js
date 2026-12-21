@@ -35,7 +35,7 @@ function normalize(raw) {
   const status = STATUSES.find(s => s.toLowerCase() === text(raw.status).toLowerCase()) || 'New';
   return {
     id: text(raw.id) || id(), company, title, location: text(raw.location), workMode: text(raw.workMode),
-    status, fit: Number.isInteger(fit) && fit >= 1 && fit <= 5 ? fit : '',
+    status, availability: text(raw.availability) === 'Unavailable' ? 'Unavailable' : '', availabilityNote: text(raw.availabilityNote), fit: Number.isInteger(fit) && fit >= 1 && fit <= 5 ? fit : '',
     postedDate: date(raw.postedDate), appliedDate: date(raw.appliedDate), followUpDate: date(raw.followUpDate),
     compensation: text(raw.compensation || raw.salary), url: safeUrl(raw.url || raw.link || raw.applicationLink),
     matchedSkills: text(raw.matchedSkills), gaps: text(raw.gaps || raw.criticalGaps), notes: text(raw.notes),
@@ -72,7 +72,7 @@ function sameJob(a, b) {
 function isDue(job) { return ACTIVE.has(job.status) && job.followUpDate && job.followUpDate <= today(); }
 function inView(job) {
   if (view === 'all') return true;
-  if (view === 'New') return ['New', 'Shortlisted'].includes(job.status);
+  if (view === 'New') return job.availability !== 'Unavailable' && ['New', 'Shortlisted'].includes(job.status);
   if (view === 'closed') return CLOSED.has(job.status);
   if (view === 'followups') return isDue(job);
   return job.status === view;
@@ -94,7 +94,7 @@ function formatDate(value) {
 function cell(row, value, cls) { row.append(node('td', value, cls)); }
 function render() {
   $('totalCount').textContent = jobs.length;
-  $('newCount').textContent = jobs.filter(j => ['New', 'Shortlisted'].includes(j.status)).length;
+  $('newCount').textContent = jobs.filter(j => j.availability !== 'Unavailable' && ['New', 'Shortlisted'].includes(j.status)).length;
   $('appliedCount').textContent = jobs.filter(j => j.status === 'Applied').length;
   $('interviewCount').textContent = jobs.filter(j => j.status === 'Interview').length;
   $('followupCount').textContent = jobs.filter(isDue).length;
@@ -112,13 +112,13 @@ function render() {
   $('jobRows').replaceChildren();
   for (const job of visible) {
     const tr = node('tr');
-    const company = node('td'); company.append(node('strong',job.company),node('small',job.title)); tr.append(company);
+    const company = node('td'); company.append(node('strong',job.company),node('small',job.title)); if (job.availability === 'Unavailable') { const flag=node('small','Listing unavailable','due');flag.title=job.availabilityNote;company.append(flag); } tr.append(company);
     cell(tr, [job.location,job.workMode].filter(Boolean).join(' · ') || '—');
     cell(tr, job.fit ? job.fit + '/5' : '—','fit');
     const statusCell = node('td'); statusCell.append(node('span',job.status,'pill ' + job.status.toLowerCase())); tr.append(statusCell);
     cell(tr,formatDate(job.postedDate)); cell(tr,formatDate(job.appliedDate)); cell(tr,formatDate(job.followUpDate),isDue(job)?'due':'');
     const actions = node('td'), inner = node('div',undefined,'row-actions');
-    if (job.url) { const link = node('a','Open'); link.href=job.url; link.target='_blank'; link.rel='noopener noreferrer'; inner.append(link); }
+    if (job.url && job.availability !== 'Unavailable') { const link = node('a','Open'); link.href=job.url; link.target='_blank'; link.rel='noopener noreferrer'; inner.append(link); }
     const edit = node('button','Edit'); edit.type='button'; edit.addEventListener('click',()=>openForm(job)); inner.append(edit);
     const remove = node('button','Delete','delete'); remove.type='button'; remove.addEventListener('click',()=>{if(confirm('Delete ' + job.title + ' at ' + job.company + '?')) { if(persist(jobs.filter(j=>j.id!==job.id))) notify('Job deleted.'); }}); inner.append(remove);
     actions.append(inner);tr.append(actions);$('jobRows').append(tr);
@@ -176,18 +176,25 @@ async function syncScoutFeed() {
     catch { seen = new Set(); }
     readStorage();
     const next = [...jobs];
-    let added = 0;
+    let added = 0, availabilityChanged = 0;
     for (const raw of data.jobs) {
       // Treat every feed record as a new prospect, never as an application update.
       if (!raw || typeof raw.id !== 'string' || !raw.id.startsWith('scout:')) continue;
       const incoming = normalize({...raw, status:'New', appliedDate:'', followUpDate:''});
-      if (!incoming || !incoming.url || seen.has(incoming.id)) continue;
-      if (!next.some(existing => sameJob(existing, incoming))) { next.push(incoming); added++; }
-      seen.add(incoming.id);
+      if (!incoming || !incoming.url) continue;
+      const index = next.findIndex(existing => sameJob(existing, incoming));
+      if (index >= 0) {
+        const existing = next[index];
+        // Only change the public listing availability, never local application history or custom links.
+        if (key(existing) === key(incoming) && (existing.availability !== incoming.availability || existing.availabilityNote !== incoming.availabilityNote)) {
+          next[index] = {...existing, availability:incoming.availability, availabilityNote:incoming.availabilityNote}; availabilityChanged++;
+        }
+      } else if (!seen.has(incoming.id) && incoming.availability !== 'Unavailable') { next.push(incoming); added++; }
+      if (index >= 0 || incoming.availability !== 'Unavailable') seen.add(incoming.id);
     }
-    if (added && !persist(next)) return;
+    if ((added || availabilityChanged) && !persist(next)) return;
     localStorage.setItem(SCOUT_SEEN_KEY, JSON.stringify([...seen]));
-    if (added) notify('QA Job Scout: ' + added + ' new ' + (added === 1 ? 'job' : 'jobs') + ' added.');
+    if (added || availabilityChanged) notify('QA Job Scout: ' + added + ' new, ' + availabilityChanged + ' availability updates.');
   } catch { notify('Scout feed unavailable. Your existing applications are unchanged.'); }
   finally { scoutSyncPending = false; }
 }
@@ -204,7 +211,9 @@ $('closeDialog').addEventListener('click',closeForm);$('cancel').addEventListene
 $('jobForm').elements.status.addEventListener('change',e=>{const field=$('jobForm').elements.appliedDate;if(e.target.value==='Applied'&&!field.value)field.value=today();});
 $('jobForm').addEventListener('submit',event=>{
   event.preventDefault(); const data=Object.fromEntries(new FormData(event.target));
-  const record=normalize({...data,id:editingId || id(),updatedAt:new Date().toISOString()});
+  const previous=jobs.find(j=>j.id===editingId);
+  const availability=safeUrl(data.url)===previous?.url ? {availability:previous.availability,availabilityNote:previous.availabilityNote} : {};
+  const record=normalize({...data,...availability,id:editingId || id(),updatedAt:new Date().toISOString()});
   if(!record){notify('Provide a company and role.');return;}
   if(data.url && !record.url){notify('Application link must be HTTP or HTTPS.');return;}
   if(record.status==='Applied'&&!record.appliedDate)record.appliedDate=today();
