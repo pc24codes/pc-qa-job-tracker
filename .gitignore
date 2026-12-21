@@ -1,0 +1,4 @@
+qa-job-tracker-*.json
+backup*.json
+node_modules/
+.DS_Store
